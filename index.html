@@ -610,6 +610,41 @@
     header, form, .controls, th, td { padding-left: 18px; padding-right: 18px; }
     .controls { flex-direction: column; align-items: flex-start; }
   }
+  /* ---- Narrow screens: each table row becomes a stacked card so nothing is cut off ---- */
+  @media screen and (max-width: 760px) {
+    body { padding: 12px 8px 40px; }
+    .login-box { width: min(280px, calc(100vw - 32px)); }
+    #mainContent table, #mainContent tbody { display: block; width: 100%; }
+    #mainContent thead { display: none; }
+    #mainContent tbody tr {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "date kind amount" "cat cat actions";
+      align-items: center;
+      gap: 8px 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    #mainContent tbody td { display: block; padding: 0; border: none; min-width: 0; }
+    #mainContent tbody td:nth-child(1) { grid-area: date; }
+    #mainContent tbody td:nth-child(2) { grid-area: kind; }
+    #mainContent tbody td:nth-child(3) { grid-area: cat; overflow-wrap: anywhere; }
+    #mainContent tbody td:nth-child(4) { grid-area: amount; text-align: right; white-space: nowrap; }
+    #mainContent tbody td:nth-child(5) { grid-area: actions; }
+    #mainContent tbody tr.income-row { background: #A8D08D; border-bottom-color: #7FA862; }
+    #mainContent tbody tr td, #mainContent tbody tr:hover td { background: transparent; }
+    #mainContent tbody tr.empty-row { display: block; }
+    #mainContent tbody tr.empty-row td { padding: 20px 0; }
+    #mainContent tbody tr.just-edited td { animation: none; }
+    #mainContent tbody tr.just-edited { animation: entryFlash 3s ease-out; }
+    .breakdown-panel, .filtered-total { padding-left: 14px; padding-right: 14px; }
+    .filtered-total { gap: 10px; }
+    .breakdown-row { grid-template-columns: minmax(0, 1fr) auto 44px; gap: 4px 8px; }
+    .breakdown-label { grid-column: 1; grid-row: 1; }
+    .breakdown-amount { grid-column: 2; grid-row: 1; }
+    .breakdown-pct { grid-column: 3; grid-row: 1; }
+    .breakdown-track { grid-column: 1 / -1; grid-row: 2; }
+  }
 </style>
 </head>
 <body>
