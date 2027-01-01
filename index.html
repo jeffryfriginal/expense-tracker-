@@ -110,46 +110,6 @@
     letter-spacing: 0.08em;
   }
 
-  .tally {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .eye-toggle-small {
-    background: none;
-    border: none;
-    font-size: 12px;
-    cursor: pointer;
-    opacity: 0.5;
-    margin-left: 6px;
-    vertical-align: middle;
-    padding: 0;
-  }
-  .eye-toggle-small:hover { opacity: 1; }
-
-  .tally-item {
-    padding: 16px 24px;
-    border-right: 1px solid var(--line);
-  }
-  .tally-item:last-child { border-right: none; }
-
-  .tally-label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-
-  .tally-value {
-    font-family: 'IBM Plex Mono', monospace;
-    font-size: 20px;
-    font-weight: 600;
-  }
-  .tally-value.income { color: var(--income); }
-  .tally-value.expense { color: var(--expense); }
-
   form {
     padding: 24px 32px;
     border-bottom: 1px solid var(--line);
@@ -605,8 +565,6 @@
 
   @media (max-width: 640px) {
     .field-row { grid-template-columns: 1fr; }
-    .tally { grid-template-columns: 1fr; }
-    .tally-item { border-right: none; border-bottom: 1px solid var(--line); }
     header, form, .controls, th, td { padding-left: 18px; padding-right: 18px; }
     .controls { flex-direction: column; align-items: flex-start; }
   }
@@ -668,24 +626,6 @@
       <div class="tagline">Personal spending &amp; income</div>
     </div>
   </header>
-
-  <div class="tally">
-    <div class="tally-item">
-      <div class="tally-label">Income</div>
-      <div class="tally-value income" id="totalIncome">₱0.00</div>
-      <button type="button" class="eye-toggle-small" data-target="income" title="Show">👁</button>
-    </div>
-    <div class="tally-item">
-      <div class="tally-label">Expenses</div>
-      <div class="tally-value expense" id="totalExpense">₱0.00</div>
-      <button type="button" class="eye-toggle-small" data-target="expenses" title="Show">👁</button>
-    </div>
-    <div class="tally-item">
-      <div class="tally-label">Net</div>
-      <div class="tally-value" id="totalNet">₱0.00</div>
-      <button type="button" class="eye-toggle-small" data-target="totalnet" title="Show">👁</button>
-    </div>
-  </div>
 
   <form id="entryForm">
     <div class="edit-banner" id="editBanner">
@@ -866,18 +806,6 @@ function rememberCategory(kind, cat) {
   lastCat[kind] = cat;
   try { localStorage.setItem('ledgerLastCat', JSON.stringify(lastCat)); } catch (e) {}
 }
-let visible = { income: false, expenses: false, totalnet: false }; // each starts hidden, independently, on every fresh load
-
-document.querySelectorAll('.eye-toggle-small').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const key = btn.dataset.target;
-    visible[key] = !visible[key];
-    btn.textContent = visible[key] ? '🙈' : '👁';
-    btn.title = visible[key] ? 'Hide' : 'Show';
-    render();
-  });
-});
-
 const dateInput = document.getElementById('dateInput');
 const amountInput = document.getElementById('amountInput');
 const categoryInput = document.getElementById('categoryInput');
@@ -1131,13 +1059,6 @@ function render() {
   } else {
     showMoreWrap.style.display = 'none';
   }
-
-  // Header tally covers every entry, all time.
-  const totalIncome = records.filter(r => r.kind === 'income').reduce((s, r) => s + Number(r.amount), 0);
-  const totalExpense = records.filter(r => r.kind === 'expense').reduce((s, r) => s + Number(r.amount), 0);
-  document.getElementById('totalIncome').textContent = visible.income ? money(totalIncome) : '₱••••.••';
-  document.getElementById('totalExpense').textContent = visible.expenses ? money(totalExpense) : '₱••••.••';
-  document.getElementById('totalNet').textContent = visible.totalnet ? money(totalIncome - totalExpense) : '₱••••.••';
 
   const bar = document.getElementById('filteredTotal');
   if (kindFilter === 'all') {
