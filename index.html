@@ -730,7 +730,7 @@
       <button type="button" class="calc-toggle" id="showAllBtn">Show All</button>
     </div>
     <div>
-      <button type="button" class="calc-toggle" id="sortBtn">Newest first</button>
+      <button type="button" class="calc-toggle" id="sortBtn">Sorting: New to Old</button>
     </div>
     <div>
       <button type="button" class="calc-toggle" id="breakdownToggle">Breakdown</button>
@@ -1014,7 +1014,7 @@ let oldestFirst = false;
 
 function toggleSort() {
   oldestFirst = !oldestFirst;
-  document.getElementById('sortBtn').textContent = oldestFirst ? 'Oldest first' : 'Newest first';
+  document.getElementById('sortBtn').textContent = oldestFirst ? 'Sorting: Old to New' : 'Sorting: New to Old';
   document.getElementById('sortArrow').textContent = oldestFirst ? '↑' : '↓';
   visibleCount = PAGE_SIZE;
   render();
