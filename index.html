@@ -701,6 +701,8 @@
       <button type="button" class="calc-toggle" data-preset="week">Last 7 days</button>
       <button type="button" class="calc-toggle" data-preset="lastmonth">Last month</button>
       <button type="button" class="calc-toggle" data-preset="month">This month</button>
+      <button type="button" class="calc-toggle" data-preset="year">This year</button>
+      <button type="button" class="calc-toggle" data-preset="lastyear">Last year</button>
     </div>
     <div>
       <label for="filterKind">Show</label>
@@ -728,6 +730,9 @@
       <button type="button" class="calc-toggle" id="showAllBtn">Show All</button>
     </div>
     <div>
+      <button type="button" class="calc-toggle" id="sortBtn">Newest first</button>
+    </div>
+    <div>
       <button type="button" class="calc-toggle" id="breakdownToggle">Breakdown</button>
     </div>
     <div>
@@ -750,7 +755,7 @@
   <table>
     <thead>
       <tr>
-        <th>Date</th>
+        <th id="dateHeader" style="cursor:pointer;" title="Change sort order">Date <span id="sortArrow">↓</span></th>
         <th>Kind</th>
         <th>Category</th>
         <th class="num">Amount</th>
@@ -945,6 +950,12 @@ document.querySelectorAll('[data-preset]').forEach(btn => {
     } else if (btn.dataset.preset === 'lastmonth') {
       from = localDateStr(new Date(y, m - 1, 1));
       to = localDateStr(new Date(y, m, 0));
+    } else if (btn.dataset.preset === 'year') {
+      from = localDateStr(new Date(y, 0, 1));
+      to = localDateStr(now);
+    } else if (btn.dataset.preset === 'lastyear') {
+      from = localDateStr(new Date(y - 1, 0, 1));
+      to = localDateStr(new Date(y - 1, 11, 31));
     }
     filterFrom.value = from;
     filterTo.value = to;
@@ -999,6 +1010,17 @@ async function loadRecords(password) {
 
 const PAGE_SIZE = 20;
 let visibleCount = PAGE_SIZE;
+let oldestFirst = false;
+
+function toggleSort() {
+  oldestFirst = !oldestFirst;
+  document.getElementById('sortBtn').textContent = oldestFirst ? 'Oldest first' : 'Newest first';
+  document.getElementById('sortArrow').textContent = oldestFirst ? '↑' : '↓';
+  visibleCount = PAGE_SIZE;
+  render();
+}
+document.getElementById('sortBtn').addEventListener('click', toggleSort);
+document.getElementById('dateHeader').addEventListener('click', toggleSort);
 
 // The filtered, sorted list the table is drawn from. Pulled out of render()
 // so highlightEntry() can ask "where does this record sit in the list?"
@@ -1023,6 +1045,9 @@ function getFiltered() {
     if (byAddedAt !== 0) return byAddedAt;
     return (b._seq || 0) - (a._seq || 0); // fallback only for legacy rows with no real timestamp on either side
   });
+
+  // The sort above is newest first; oldest first is its exact mirror.
+  if (oldestFirst) filtered.reverse();
 
   return filtered;
 }
