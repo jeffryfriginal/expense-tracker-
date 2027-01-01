@@ -778,7 +778,7 @@ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyBbNk47VgaCjeb0nLij
 // No password or secret is stored here anymore — it's typed at the login
 // screen each session and held only in memory (see sessionPassword below).
 
-const EXPENSE_CATEGORIES = ['Internet/Load', 'Transportation', 'Food', 'Other', 'Mama', 'Tithes'];
+const EXPENSE_CATEGORIES = ['Internet/Load', 'Transportation', 'Food', 'Other', 'Mama', 'Tithes', 'Meralco', 'Water', 'Clothes', 'Tech', 'Church', 'IWM'];
 const INCOME_CATEGORIES = ['Church', 'School', 'Other'];
 
 // Expense-only category colors. Income intentionally has none.
@@ -788,7 +788,13 @@ const CATEGORY_COLORS = {
   'Food': '#F4C7C3',
   'Other': '#A8D08D',
   'Mama': '#B4A7D6',
-  'Tithes': '#F1C232'
+  'Tithes': '#F1C232',
+  'Meralco': '#FFF28A',
+  'Water': '#FF8B7B',
+  'Clothes': '#E5A0C8',
+  'Tech': '#BFBFBF',
+  'Church': '#C9A27E',
+  'IWM': '#7FD1B9'
 };
 
 let records = [];
@@ -891,7 +897,7 @@ document.querySelectorAll('.kind-toggle button').forEach(btn => {
 
 function populateFilterCategories() {
   const kind = filterKind.value;
-  let list = kind === 'expense' ? EXPENSE_CATEGORIES : (kind === 'income' ? INCOME_CATEGORIES : [...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES]);
+  let list = kind === 'expense' ? EXPENSE_CATEGORIES : (kind === 'income' ? INCOME_CATEGORIES : [...new Set([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES])]);
   filterCategory.innerHTML = '<option value="all">All</option>';
   list.forEach(cat => {
     const opt = document.createElement('option');
