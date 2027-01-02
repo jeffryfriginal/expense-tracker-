@@ -627,6 +627,20 @@
   .confirm-list { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; line-height: 1.7; }
   .confirm-error { color: var(--expense); font-size: 12px; margin-top: 10px; }
   .confirm-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+  /* The wrappers only matter on phones; wider screens lay out as if they weren't there. */
+  .control-filters, .control-actions { display: contents; }
+  @media screen and (max-width: 640px) {
+    #mainContent .controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 12px; padding-left: 14px; padding-right: 14px; align-items: stretch; }
+    #mainContent .presets { grid-column: 1 / -1; }
+    #mainContent .control-filters, #mainContent .control-actions { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    #mainContent .control-actions { justify-content: space-between; padding-top: 16px; }
+    #mainContent .control-filters select, #mainContent .control-filters input { width: 100%; min-width: 0; padding-left: 8px; padding-right: 6px; }
+    #mainContent .control-actions .calc-toggle { width: 100%; margin: 0; min-height: 38px; padding: 8px 6px; }
+  }
+  @media screen and (max-width: 360px) {
+    #mainContent .control-filters input, #mainContent .control-filters select { font-size: 12px; padding-left: 6px; padding-right: 2px; }
+    #mainContent .control-actions .calc-toggle { font-size: 11px; letter-spacing: 0; }
+  }
 </style>
 </head>
 <body>
@@ -727,6 +741,7 @@
       <button type="button" class="calc-toggle" data-preset="year">This year</button>
       <button type="button" class="calc-toggle" data-preset="lastyear">Last year</button>
     </div>
+    <div class="control-filters">
     <div>
       <label for="filterKind">Show</label>
       <select id="filterKind">
@@ -749,6 +764,8 @@
       <label for="filterTo">To</label>
       <input type="date" id="filterTo">
     </div>
+    </div>
+    <div class="control-actions">
     <div>
       <button type="button" class="calc-toggle" id="showAllBtn">Show All</button>
     </div>
@@ -766,6 +783,7 @@
     </div>
     <div>
       <button type="button" class="calc-toggle" id="exportCsvBtn">Export CSV</button>
+    </div>
     </div>
   </div>
 
