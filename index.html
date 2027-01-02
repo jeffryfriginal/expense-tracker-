@@ -424,6 +424,7 @@
   .amount.expense { color: var(--expense); }
   .amount.income { color: var(--income); }
 
+  .row-time { font-size: 11px; color: var(--muted); margin-top: 2px; }
   .row-note {
     font-family: 'Inter', sans-serif;
     font-size: 11px;
@@ -892,6 +893,11 @@ function checkConfig() {
   return true;
 }
 
+// Time the entry was logged. Blank for old rows that have no timestamp.
+function timeStr(ts) {
+  return ts ? new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+}
+
 function money(n) {
   return '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -1116,7 +1122,7 @@ function render() {
   } else {
     recordsBody.innerHTML = toShow.map(r => `
       <tr class="${r.kind === 'income' ? 'income-row' : ''}" data-row="${r.row}" data-kind="${r.kind}">
-        <td>${r.date}</td>
+        <td>${r.date}${r.addedAt ? `<div class="row-time">${timeStr(r.addedAt)}</div>` : ''}</td>
         <td><span class="badge ${r.kind}">${r.kind}</span></td>
         <td>${r.kind === 'expense' && CATEGORY_COLORS[r.category] ? `<span class="cat-box" style="background:${CATEGORY_COLORS[r.category]}">${r.category}</span>` : r.category}${r.note ? `<div class="row-note">${escapeHtml(r.note)}</div>` : ''}</td>
         <td class="num amount ${r.kind}">${r.kind === 'expense' ? '−' : '+'}${money(r.amount)}</td>
@@ -1574,7 +1580,7 @@ document.getElementById('exportPdfBtn').addEventListener('click', () => {
 
   const body = rows.map(r => `
     <tr>
-      <td>${r.date}</td>
+      <td>${r.date}${r.addedAt ? `<div class="pr-note">${timeStr(r.addedAt)}</div>` : ''}</td>
       <td>${escapeHtml(String(r.category))}${r.note ? `<div class="pr-note">${escapeHtml(r.note)}</div>` : ''}</td>
       <td>${r.kind === 'income' ? 'Income' : 'Expense'}</td>
       <td class="num inc">${r.kind === 'income' ? money(r.amount) : ''}</td>
@@ -1609,7 +1615,7 @@ document.getElementById('exportPdfBtn').addEventListener('click', () => {
 });
 
 // ---- CSV export: same From/To range as the PDF (kind/category filters are ignored) ----
-// Plain rows only: date,kind,category,amount,note. Amounts are bare numbers
+// Plain rows only: date,time,kind,category,amount,note. Amounts are bare numbers
 // (no peso sign or thousands commas) and always positive; "kind" says which way
 // the money went. Oldest first, which reads naturally for an AI or a spreadsheet.
 function csvField(v) {
@@ -1635,9 +1641,9 @@ document.getElementById('exportCsvBtn').addEventListener('click', () => {
     return;
   }
 
-  const lines = ['date,kind,category,amount,note'];
+  const lines = ['date,time,kind,category,amount,note'];
   rows.forEach(r => {
-    lines.push([r.date, r.kind, r.category, Number(r.amount), r.note || ''].map(csvField).join(','));
+    lines.push([r.date, timeStr(r.addedAt), r.kind, r.category, Number(r.amount), r.note || ''].map(csvField).join(','));
   });
 
   const name = (from || to) ? `ledger_${from || 'start'}_to_${to || 'latest'}.csv` : 'ledger_all.csv';
