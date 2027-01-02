@@ -463,21 +463,6 @@
   .edit-banner.open { display: flex; }
   .edit-banner { gap: 10px; flex-wrap: wrap; }
   .edit-banner .banner-actions { display: flex; align-items: center; gap: 14px; }
-  .edit-banner .delete-entry {
-    background: none;
-    border: 1px solid var(--expense);
-    border-radius: 3px;
-    padding: 4px 10px;
-    color: var(--expense);
-    cursor: pointer;
-    font-family: 'Inter', sans-serif;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-  .edit-banner .delete-entry.armed { background: var(--expense); color: #fff; }
-  .edit-banner .delete-entry:disabled { opacity: 0.5; cursor: default; }
   .edit-banner .cancel-edit {
     background: none;
     border: none;
@@ -569,7 +554,7 @@
     .controls { flex-direction: column; align-items: flex-start; }
   }
   /* ---- Narrow screens: each table row becomes a stacked card so nothing is cut off ---- */
-  @media screen and (max-width: 760px) {
+  @media screen and (max-width: 820px) {
     body { padding: 12px 8px 40px; }
     .login-box { width: min(280px, calc(100vw - 32px)); }
     #mainContent table, #mainContent tbody { display: block; width: 100%; }
@@ -603,6 +588,44 @@
     .breakdown-pct { grid-column: 3; grid-row: 1; }
     .breakdown-track { grid-column: 1 / -1; grid-row: 2; }
   }
+  /* ---- Delete buttons, multi-select bar, confirm dialog ---- */
+  td.actions { white-space: nowrap; }
+  .del-btn, .multi-cancel, .multi-delete {
+    font-family: 'Inter', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-radius: 3px;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .del-btn { margin-left: 12px; background: var(--expense); border: 1px solid var(--expense); color: #fff; }
+  .multi-cancel { background: var(--paper); border: 1px solid var(--line); color: var(--ink); padding: 9px 16px; }
+  .multi-delete { background: var(--expense); border: 1px solid var(--expense); color: #fff; padding: 9px 16px; }
+  .multi-delete:disabled, .multi-cancel:disabled { opacity: 0.5; cursor: default; }
+  #mainContent.multi .edit-btn, #mainContent.multi .del-btn { visibility: hidden; }
+  #mainContent.multi tbody tr[data-row] { cursor: pointer; }
+  #mainContent tbody tr.picked, #mainContent tbody tr.picked td { background: #FFE08A; }
+  #mainContent.multi { margin-bottom: 80px; }
+  .multi-bar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--paper-dim); border-top: 2px solid var(--ink);
+    font-size: 13px; font-weight: 600;
+  }
+  .confirm-overlay {
+    position: fixed; inset: 0; z-index: 90; padding: 16px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(18,21,27,0.7);
+  }
+  .multi-bar[hidden], .confirm-overlay[hidden] { display: none; }
+  .confirm-box { background: var(--paper); border-radius: 6px; padding: 20px; width: 100%; max-width: 340px; }
+  .confirm-title { font-family: 'Fraunces', serif; font-size: 18px; font-weight: 600; margin-bottom: 10px; }
+  .confirm-list { font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; line-height: 1.7; }
+  .confirm-error { color: var(--expense); font-size: 12px; margin-top: 10px; }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; }
 </style>
 </head>
 <body>
@@ -631,7 +654,6 @@
     <div class="edit-banner" id="editBanner">
       <span id="editBannerText">Editing an existing entry. Switch Expense/Income below to move it to the other list.</span>
       <div class="banner-actions">
-        <button type="button" class="delete-entry" id="deleteEntryBtn">Delete</button>
         <button type="button" class="cancel-edit" id="cancelEditBtn">Cancel edit</button>
       </div>
     </div>
@@ -733,6 +755,9 @@
       <button type="button" class="calc-toggle" id="sortBtn">Sorting: New to Old</button>
     </div>
     <div>
+      <button type="button" class="calc-toggle" id="multiBtn">Delete multiple</button>
+    </div>
+    <div>
       <button type="button" class="calc-toggle" id="breakdownToggle">Breakdown</button>
     </div>
     <div>
@@ -768,6 +793,24 @@
   </table>
   <div class="show-more-wrap" id="showMoreWrap" style="display:none;">
     <button type="button" class="show-more-btn" id="showMoreBtn">Show more</button>
+  </div>
+</div>
+
+<div class="multi-bar" id="multiBar" hidden>
+  <span id="multiCount">Tap entries to pick them</span>
+  <button type="button" class="multi-cancel" id="multiCancel">Cancel</button>
+  <button type="button" class="multi-delete" id="multiDelete" disabled>Delete</button>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay" hidden>
+  <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="confirm-title" id="confirmTitle"></div>
+    <div class="confirm-list" id="confirmList"></div>
+    <div class="confirm-error" id="confirmError" role="alert"></div>
+    <div class="confirm-actions">
+      <button type="button" class="multi-cancel" id="confirmNo">Cancel</button>
+      <button type="button" class="multi-delete" id="confirmYes">Delete</button>
+    </div>
   </div>
 </div>
 
@@ -1077,7 +1120,7 @@ function render() {
         <td><span class="badge ${r.kind}">${r.kind}</span></td>
         <td>${r.kind === 'expense' && CATEGORY_COLORS[r.category] ? `<span class="cat-box" style="background:${CATEGORY_COLORS[r.category]}">${r.category}</span>` : r.category}${r.note ? `<div class="row-note">${escapeHtml(r.note)}</div>` : ''}</td>
         <td class="num amount ${r.kind}">${r.kind === 'expense' ? '−' : '+'}${money(r.amount)}</td>
-        <td class="actions"><button type="button" class="edit-btn" data-row="${r.row}" data-kind="${r.kind}" data-date="${r.date}" data-amount="${r.amount}" data-category="${r.category}">Edit</button></td>
+        <td class="actions"><button type="button" class="edit-btn" data-row="${r.row}" data-kind="${r.kind}" data-date="${r.date}" data-amount="${r.amount}" data-category="${r.category}">Edit</button><button type="button" class="del-btn" data-row="${r.row}" data-kind="${r.kind}">Delete</button></td>
       </tr>
     `).join('');
   }
@@ -1109,6 +1152,7 @@ function render() {
   }
 
   renderBreakdown(filtered, kindFilter);
+  refreshMulti(filtered);
 }
 
 // Scrolls to a record and flashes it for 3 seconds. Returns true if the row
@@ -1246,7 +1290,6 @@ recordsBody.addEventListener('click', (e) => {
 });
 
 function enterEditMode(record) {
-  resetDeleteBtn();
   editingRow = record.row;
   editingOriginal = {
     row: record.row, kind: record.kind, date: record.date,
@@ -1277,75 +1320,115 @@ function enterEditMode(record) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// Expense deletes also close the gap in the sheet (server shifts cells up),
-// which renumbers rows below it, hence the full reload after one.
-// Delete is two taps on purpose: the first arms it, the second (within 4s)
-// confirms. Avoids native confirm() dialogs, which behave inconsistently in
-// an installed app.
-const deleteEntryBtn = document.getElementById('deleteEntryBtn');
-let deleteArmTimer = null;
+// ---- Delete: one entry from its row button, or several at once ----
+const multiBtn = document.getElementById('multiBtn');
+const multiBar = document.getElementById('multiBar');
+const confirmOverlay = document.getElementById('confirmOverlay');
+const confirmYes = document.getElementById('confirmYes');
+const confirmNo = document.getElementById('confirmNo');
+const confirmError = document.getElementById('confirmError');
+let multiMode = false;
+const picked = new Set(); // record objects
+let pending = [];         // what the open dialog will delete
+let deleting = false;
 
-function resetDeleteBtn() {
-  clearTimeout(deleteArmTimer);
-  deleteArmTimer = null;
-  deleteEntryBtn.textContent = 'Delete';
-  deleteEntryBtn.classList.remove('armed');
-  deleteEntryBtn.disabled = false;
+function recordFor(el) {
+  return records.find(r => r.row === Number(el.dataset.row) && r.kind === el.dataset.kind);
 }
 
-deleteEntryBtn.addEventListener('click', async () => {
-  if (!editingRow) return;
+// Runs after every render. Anything a filter has hidden is dropped from the
+// selection, so you can't delete an entry you can no longer see.
+function refreshMulti(filtered) {
+  picked.forEach(r => { if (!filtered.includes(r)) picked.delete(r); });
+  recordsBody.querySelectorAll('tr[data-row]').forEach(tr => {
+    tr.classList.toggle('picked', picked.has(recordFor(tr)));
+  });
+  document.getElementById('mainContent').classList.toggle('multi', multiMode);
+  multiBar.hidden = !multiMode;
+  document.getElementById('multiCount').textContent =
+    picked.size ? picked.size + ' selected' : 'Tap entries to pick them';
+  document.getElementById('multiDelete').disabled = picked.size === 0;
+}
 
-  if (!deleteEntryBtn.classList.contains('armed')) {
-    deleteEntryBtn.classList.add('armed');
-    deleteEntryBtn.textContent = 'Tap again to delete';
-    deleteArmTimer = setTimeout(resetDeleteBtn, 4000);
+function setMultiMode(on) {
+  if (on && editingRow) exitEditMode(false);
+  multiMode = on;
+  picked.clear();
+  render();
+}
+multiBtn.addEventListener('click', () => setMultiMode(!multiMode));
+document.getElementById('multiCancel').addEventListener('click', () => setMultiMode(false));
+document.getElementById('multiDelete').addEventListener('click', () => askDelete([...picked]));
+
+recordsBody.addEventListener('click', (e) => {
+  if (multiMode) {
+    const tr = e.target.closest('tr[data-row]');
+    if (!tr) return;
+    const rec = recordFor(tr);
+    if (picked.has(rec)) picked.delete(rec); else picked.add(rec);
+    refreshMulti(getFiltered());
     return;
   }
+  const btn = e.target.closest('.del-btn');
+  if (btn) askDelete([recordFor(btn)]);
+});
 
-  clearTimeout(deleteArmTimer);
-  deleteEntryBtn.disabled = true;
-  deleteEntryBtn.textContent = 'Deleting…';
-  const row = editingRow;
-  const kind = editingOriginal.kind; // the toggle may now show the other kind, but Delete removes the entry as it is in the sheet
+function askDelete(list) {
+  if (!list.length) return;
+  pending = list;
+  document.getElementById('confirmTitle').textContent =
+    list.length === 1 ? 'Delete this entry?' : 'Delete ' + list.length + ' entries?';
+  const lines = list.slice(0, 5).map(r =>
+    `<div>${r.date} · ${escapeHtml(String(r.category))} · ${r.kind === 'expense' ? '−' : '+'}${money(r.amount)}</div>`);
+  if (list.length > 5) lines.push(`<div>and ${list.length - 5} more</div>`);
+  document.getElementById('confirmList').innerHTML = lines.join('');
+  confirmError.textContent = '';
+  confirmYes.disabled = false;
+  confirmYes.textContent = 'Delete';
+  confirmNo.disabled = false;
+  confirmOverlay.hidden = false;
+  confirmNo.focus();
+}
+
+function closeConfirm() {
+  if (deleting) return;
+  confirmOverlay.hidden = true;
+  pending = [];
+}
+confirmNo.addEventListener('click', closeConfirm);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeConfirm(); });
+
+confirmYes.addEventListener('click', async () => {
+  deleting = true;
+  confirmYes.disabled = confirmNo.disabled = true;
+  confirmYes.textContent = 'Deleting…';
+  confirmError.textContent = '';
+  const items = pending.map(r => ({ row: r.row, kind: r.kind, date: r.date, amount: r.amount, category: r.category }));
   try {
-    const payload = { password: sessionPassword, action: 'delete', row, kind };
-    if (kind === 'expense') {
-      // Ask the server to close the gap too. It re-checks these values
-      // against the sheet first, so a stale page can never shift the wrong row.
-      const rec = records.find(r => r.row === row && r.kind === kind);
-      payload.shiftUp = true;
-      payload.expect = { date: rec.date, amount: rec.amount, category: rec.category };
+    const result = await postToScript({ password: sessionPassword, action: 'deleteMany', items });
+    // Sheet rows may have moved, so reload instead of patching locally.
+    if (editingRow) exitEditMode(false);
+    multiMode = false;
+    picked.clear();
+    try {
+      await loadRecords(sessionPassword);
+      statusMsg.textContent = 'Deleted.' + (result.blanks ? ' Some blank rows were left because income shares them.' : '');
+    } catch (reloadErr) {
+      statusMsg.textContent = "Deleted, but couldn't refresh the list. Reload the page before editing anything else.";
+      alert(statusMsg.textContent);
     }
-    const result = await postToScript(payload);
-
-    if (kind === 'expense') {
-      // Rows below the deleted one may have moved up, so every row number
-      // this page holds could now be wrong. Reload instead of patching locally.
-      exitEditMode();
-      try {
-        await loadRecords(sessionPassword);
-        statusMsg.textContent = result.shifted
-          ? 'Deleted.'
-          : 'Deleted. A blank row was left because income entries share those rows.';
-      } catch (reloadErr) {
-        statusMsg.textContent = "Deleted, but couldn't refresh the list. Reload the page before editing anything else.";
-      }
-    } else {
-      records = records.filter(r => !(r.row === row && r.kind === kind));
-      exitEditMode();
-      statusMsg.textContent = 'Deleted.';
-      render();
-    }
+    deleting = false;
+    closeConfirm();
   } catch (err) {
-    resetDeleteBtn();
-    if (err.kind === 'network') {
-      statusMsg.textContent = "Can't reach the server. Nothing was deleted. Check your connection and try again.";
-    } else if (err.kind === 'parse') {
-      statusMsg.textContent = "Couldn't confirm the delete. Refresh and check before trying again.";
+    deleting = false;
+    confirmNo.disabled = false;
+    if (err.kind === 'network' || err.kind === 'parse') {
+      // The delete may have gone through before the reply was lost.
+      confirmError.textContent = "Couldn't confirm the delete. Reload the page and check before trying again.";
     } else {
-      statusMsg.textContent = 'Failed: ' + err.message;
+      confirmError.textContent = err.message;
     }
+    confirmYes.textContent = 'Delete';
   }
 });
 
@@ -1354,7 +1437,6 @@ deleteEntryBtn.addEventListener('click', async () => {
 // paths do, because they scroll to the edited row instead). Returns the saved
 // scroll position so a caller can still restore it if it needs to.
 function exitEditMode(restoreScroll = true) {
-  resetDeleteBtn();
   editingRow = null;
   editingOriginal = null;
   editBanner.classList.remove('open');
