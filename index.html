@@ -1450,6 +1450,7 @@ function exitEditMode(restoreScroll = true) {
   amountInput.value = '';
   statusMsg.textContent = '';
   setKind('expense');
+  refreshDateLimit();
   dateInput.value = todayStr();
   const y = editReturnY;
   editReturnY = null;
@@ -1775,6 +1776,14 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   document.querySelector(`[data-calc="${action}"]`)?.click();
 });
+
+// No future dates in the entry form. The limit is refreshed as the app is used,
+// so a tab left open past midnight still accepts the new day.
+function refreshDateLimit() { dateInput.max = todayStr(); }
+dateInput.addEventListener('focus', refreshDateLimit);
+submitBtn.addEventListener('click', refreshDateLimit);
+document.addEventListener('visibilitychange', refreshDateLimit);
+refreshDateLimit();
 
 dateInput.value = todayStr();
 setKind('expense');
